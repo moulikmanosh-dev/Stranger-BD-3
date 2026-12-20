@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseChat — Stranger Chat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: rgba(15, 23, 42, 0.78);
+      --panel-soft: rgba(30, 41, 59, 0.65);
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --ok: #34d399;
+      --danger: #f43f5e;
+      --warn: #fbbf24;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.16), transparent 42%),
+        radial-gradient(circle at 85% 20%, rgba(129, 140, 248, 0.16), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .shell {
+      width: 100%;
+      max-width: 540px;
+      background: var(--panel);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 16px 20px;
+      background: rgba(2, 6, 23, 0.65);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+      font-weight: 800; font-size: 1.08rem; letter-spacing: -0.02em; cursor: pointer;
+    }
+    .brand-mark {
+      width: 11px; height: 11px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.8);
+    }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 11px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+      background: rgba(52, 211, 153, 0.12); color: #a7f3d0;
+      border: 1px solid rgba(52, 211, 153, 0.28);
+    }
+    .pill.gold {
+      background: rgba(251, 191, 36, 0.12); color: #fde68a;
+      border-color: rgba(251, 191, 36, 0.3);
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+    button {
+      border: none; border-radius: 12px; cursor: pointer; font-weight: 600;
+      transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-ghost {
+      background: rgba(148, 163, 184, 0.14); color: var(--text);
+      padding: 8px 12px; font-size: 0.84rem;
+    }
+    .btn-ghost:hover { background: rgba(148, 163, 184, 0.24); }
+    .btn-primary {
+      width: 100%; padding: 13px 16px; font-size: 0.96rem;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #04101f; font-weight: 800;
+    }
+    .btn-ad {
+      background: rgba(56, 189, 248, 0.16); color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.4); padding: 10px 12px; font-size: 0.84rem;
+      width: 100%; margin-top: 8px;
+    }
+    .btn-next {
+      background: rgba(56, 189, 248, 0.18); color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.35); padding: 8px 13px; font-size: 0.84rem;
+    }
+    .btn-danger {
+      background: rgba(244, 63, 94, 0.18); color: #fda4af;
+      border: 1px solid rgba(244, 63, 94, 0.35); padding: 8px 13px; font-size: 0.84rem;
+    }
+    .screen { display: none; padding: 22px; }
+    .screen.active { display: block; }
+    .hero-title { font-size: 1.45rem; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 4px; }
+    .hero-sub { color: var(--muted); font-size: 0.88rem; margin-bottom: 16px; }
+    .stat-card {
+      background: var(--panel-soft); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px 16px; text-align: center; margin-bottom: 18px;
+    }
+    .stat-num { font-size: 1.25rem; font-weight: 800; color: var(--text); }
+    .stat-lbl { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .field-lbl {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.82rem; font-weight: 600; color: #cbd5e1; margin: 14px 0 7px;
+    }
+    .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .seg-btn {
+      padding: 10px; border-radius: 12px; font-size: 0.86rem;
+      background: rgba(2, 6, 23, 0.55); color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .seg-btn.active {
+      background: rgba(56, 189, 248, 0.16); color: var(--text);
+      border-color: rgba(56, 189, 248, 0.6); box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.25);
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    input, select {
+      width: 100%; padding: 10px 12px; border-radius: 12px;
+      border: 1px solid var(--border); background: rgba(2, 6, 23, 0.65);
+      color: var(--text); font-size: 0.88rem; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    .pay-box {
+      margin-top: 10px; padding: 12px; border-radius: 14px;
+      background: rgba(251, 191, 36, 0.08); border: 1px solid rgba(251, 191, 36, 0.28);
+      font-size: 0.82rem; color: #fde68a; display: none;
+    }
+    .pay-box.show { display: block; }
+    .pay-row { display: flex; gap: 8px; margin-top: 10px; }
+    .adsense-box {
+      margin-top: 16px; padding: 12px; border-radius: 14px;
+      background: rgba(2, 6, 23, 0.55); border: 1px dashed rgba(148, 163, 184, 0.28);
+      text-align: center; min-height: 76px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 6px;
+    }
+    .adsense-label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .spinner {
+      width: 44px; height: 44px; border-radius: 50%;
+      border: 3px solid rgba(148, 163, 184, 0.2); border-top-color: var(--accent);
+      animation: spin 0.9s linear infinite; margin: 24px auto 14px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .chat-top {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--border);
+    }
+    .peer-meta { font-size: 0.8rem; color: var(--muted); }
+    .chat-actions { display: flex; gap: 6px; }
+    #messages {
+      height: 310px; overflow-y: auto; padding: 14px; margin: 12px 0;
+      border-radius: 16px; background: rgba(2, 6, 23, 0.55); border: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 9px;
+    }
+    .msg { max-width: 78%; padding: 10px 13px; border-radius: 15px; font-size: 0.9rem; line-height: 1.45; word-break: break-word; }
+    .me { align-self: flex-end; background: linear-gradient(135deg, #0284c7, #4f46e5); color: #fff; border-bottom-right-radius: 4px; }
+    .them { align-self: flex-start; background: #1e293b; color: #f1f5f9; border-bottom-left-radius: 4px; }
+    .sys { align-self: center; color: var(--muted); font-size: 0.78rem; padding: 2px 8px; }
+    .typing-bar { min-height: 20px; font-size: 0.8rem; color: #7dd3fc; margin-bottom: 8px; font-style: italic; }
+    .composer { display: flex; gap: 8px; }
+    .composer button { padding: 0 18px; background: var(--accent); color: #04101f; font-weight: 800; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.85);
+      display: none; align-items: center; justify-content: center; padding: 18px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 420px; background: #0f172a; border: 1px solid var(--border);
+      border-radius: 20px; padding: 22px; box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+    }
+    .ad-slot {
+      margin: 14px 0; padding: 18px; border-radius: 14px; text-align: center;
+      background: rgba(2, 6, 23, 0.75); border: 1px dashed rgba(148, 163, 184, 0.35);
+      color: var(--muted); font-size: 0.85rem;
+    }
+    .blocked { color: #fda4af; font-size: 0.88rem; margin-top: 10px; display: none; }
+    .blocked.show { display: block; }
+  </style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2741065594479981"
+     crossorigin="anonymous"></script>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand" id="goHomeLogo"><span class="brand-mark"></span>PulseChat</div>
+      <div class="header-actions">
+        <span class="pill"><span class="dot"></span><span id="onlineBadge">0 online</span></span>
+        <span class="pill gold" id="creditsBadge">Gender passes: 0</span>
+        <button class="btn-ghost" id="goHomeBtn">Home</button>
+      </div>
+    </header>
+
+    <!-- HOME -->
+    <section id="homeScreen" class="screen active">
+      <div class="hero-title">Meet someone new, instantly.</div>
+      <div class="hero-sub">18+ anonymous matching with age, country, and region filters.</div>
+
+      <div class="stat-card">
+        <div class="stat-num" id="statTotal">0</div>
+        <div class="stat-lbl">Users Online Now</div>
+      </div>
+
+      <div class="field-lbl"><span>Your profile</span><span id="ageDisplay" style="color:var(--muted);">Age: 21</span></div>
+      <div class="grid-2">
+        <select id="myGender">
+          <option value="male">Male</option>
+          <option value="female">Female</option>
+        </select>
+        <input type="number" id="myAge" min="18" max="99" value="21" placeholder="Your age (18+)" />
+      </div>
+
+      <div class="field-lbl"><span>Looking for (Gender)</span><span style="color:var(--muted);">Any is free · 10 BDT = 1 · Ad pass</span></div>
+      <div class="seg" id="prefGenderGroup">
+        <button type="button" class="seg-btn active" data-val="any">Any (Free)</button>
+        <button type="button" class="seg-btn" data-val="male">Male (Paid/Ad)</button>
+        <button type="button" class="seg-btn" data-val="female">Female (Paid/Ad)</button>
+      </div>
+
+      <div class="pay-box" id="payBox">
+        <div><strong>Gender filter pass:</strong> Pay 10 BDT <em>or</em> click sponsor ad to earn <strong>1 chat</strong>.</div>
+        <div class="pay-row">
+          <input type="text" id="txRefInput" placeholder="Demo / bKash / Nagad ref (e.g. TX102)" />
+          <button type="button" class="btn-ghost" id="unlockPassBtn" style="background:#fbbf24;color:#0f172a;white-space:nowrap;">10 BDT (1 Chat)</button>
+        </div>
+        <button type="button" class="btn-ad" id="openAdBtn">Click Ad &amp; Earn 1 Chat</button>
+      </div>
+
+      <div class="field-lbl"><span>Age filter (Min – Max)</span></div>
+      <div class="grid-2">
+        <input type="number" id="minAge" min="18" max="99" value="18" placeholder="Min age" />
+        <input type="number" id="maxAge" min="18" max="99" value="45" placeholder="Max age" />
+      </div>
+
+      <div class="field-lbl"><span>Country & Region filter</span></div>
+      <div class="grid-2">
+        <select id="countryFilter">
+          <option value="ANY">Any Country</option>
+          <option value="BD">Bangladesh</option>
+          <option value="IN">India</option>
+          <option value="US">United States</option>
+          <option value="GB">United Kingdom</option>
+          <option value="AE">UAE</option>
+        </select>
+        <input type="text" id="regionFilter" placeholder="Region / Division (optional)" />
+      </div>
+
+      <div style="margin-top:18px;">
+        <button class="btn-primary" id="startBtn">Start Chatting</button>
+      </div>
+
+      <!-- Google AdSense Slot (Home) -->
+      <div class="adsense-box" id="homeAdSenseSlot">
+        <div class="adsense-label">Google AdSense</div>
+        <ins class="adsbygoogle"
+             style="display:block;width:100%;"
+             data-ad-client=""
+             data-ad-slot=""
+             data-ad-format="auto"
+             data-full-width-responsive="true"></ins>
+        <span id="homeAdPlaceholder" style="font-size:0.78rem;color:var(--muted);">Set ADSENSE_CLIENT_ID &amp; ADSENSE_HOME_SLOT to show ads.</span>
+      </div>
+    </section>
+
+    <!-- MATCHING -->
+    <section id="matchScreen" class="screen" style="text-align:center;">
+      <div class="spinner"></div>
+      <div style="font-size:1.1rem;font-weight:700;margin-bottom:6px;">Finding a match...</div>
+      <div class="hero-sub" id="matchSub">Applying your age, country, and region preferences.</div>
+      <button class="btn-danger" id="cancelMatchBtn">Cancel & Return Home</button>
+    </section>
+
+    <!-- CHAT -->
+    <section id="chatScreen" class="screen">
+      <div class="chat-top">
+        <div>
+          <div style="font-weight:700;font-size:0.95rem;" id="peerTitle">Connected to Stranger</div>
+          <div class="peer-meta" id="peerMeta">Anonymous session</div>
+        </div>
+        <div class="chat-actions">
+          <button class="btn-next" id="nextChatBtn">Next</button>
+          <button class="btn-danger" id="endChatBtn">End</button>
+        </div>
+      </div>
+
+      <div id="messages"></div>
+      <div class="typing-bar" id="typingIndicator"></div>
+
+      <div class="composer" id="composer">
+        <input type="text" id="msgInput" placeholder="Type a message..." autocomplete="off" />
+        <button id="sendBtn">Send</button>
+      </div>
+
+      <div class="grid-2" id="endedBar" style="display:none;margin-top:10px;">
+        <button class="btn-primary" id="afterNextBtn" style="margin-top:0;">Next Stranger</button>
+        <button class="btn-ghost" id="afterHomeBtn">Back to Home</button>
+      </div>
+
+      <!-- Google AdSense Slot (Chat) -->
+      <div class="adsense-box" id="chatAdSenseSlot" style="min-height:64px;margin-top:12px;">
+        <div class="adsense-label">Google AdSense</div>
+        <ins class="adsbygoogle"
+             style="display:block;width:100%;"
+             data-ad-client=""
+             data-ad-slot=""
+             data-ad-format="horizontal"
+             data-full-width-responsive="true"></ins>
+        <span id="chatAdPlaceholder" style="font-size:0.76rem;color:var(--muted);">Chat display slot (optional).</span>
+      </div>
+    </section>
+  </div>
+
+  <!-- CLICK TO AD & EARN MODAL -->
+  <div class="modal-backdrop" id="adModal">
+    <div class="modal">
+      <div style="font-size:1.15rem;font-weight:800;margin-bottom:4px;">Click to Ad &amp; Earn</div>
+      <div style="color:var(--muted);font-size:0.85rem;">Click the sponsor ad below, wait for the timer, then claim 1 gender-filtered chat.</div>
+      <div class="ad-slot" id="adSlotContainer">
+        Ad Network Slot — Configure AD_DIRECT_LINK or Firebase config/adDirectLink.
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+        <span id="adTimerText" style="font-size:0.88rem;color:#7dd3fc;font-weight:700;">Click ad to start...</span>
+        <div style="display:flex;gap:8px;">
+          <button class="btn-ghost" id="closeAdBtn">Cancel</button>
+          <button class="btn-ghost" id="claimAdRewardBtn" disabled style="background:var(--ok);color:#04101f;">Claim 1 Chat</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 18+ AGE GATE MODAL -->
+  <div class="modal-backdrop" id="ageModal">
+    <div class="modal">
+      <div style="font-size:1.25rem;font-weight:800;margin-bottom:6px;">18+ Age Verification</div>
+      <div style="color:var(--muted);font-size:0.88rem;line-height:1.5;">
+        PulseChat is strictly for adults aged 18 and older. Enter your birth year to continue.
+      </div>
+      <div class="field-lbl"><span>Birth Year</span></div>
+      <input type="number" id="birthYearInput" min="1926" max="2026" placeholder="e.g. 2003" />
+      <div style="margin-top:14px;">
+        <button class="btn-primary" id="verifyAgeBtn">Continue</button>
+      </div>
+      <div class="blocked" id="underageMsg">Sorry, users under 18 are not permitted to use this website.</div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getDatabase, ref, set, push, get, remove,
+      onValue, onChildAdded, onDisconnect, off,
+      runTransaction, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyD2irQVyMCi-csHq6JaxMgjz57iJMVejiU",
+      authDomain: "chat-stranger-bd.firebaseapp.com",
+      databaseURL: "https://chat-stranger-bd-default-rtdb.firebaseio.com",
+      projectId: "chat-stranger-bd",
+      storageBucket: "chat-stranger-bd.firebasestorage.app",
+      messagingSenderId: "482571443536",
+      appId: "1:482571443536:web:3a6a973ece16aaa93ee055",
+      measurementId: "G-CXVMDYHPRH"
+    };
+
+    // Fallback config (can be overridden from Firebase Realtime DB: config/adDirectLink, config/adsenseClientId, etc.)
+    let adDirectLink = "";
+    let adsenseClientId = "";
+    let adsenseHomeSlot = "";
+    let adsenseChatSlot = "";
+    const AD_WAIT_SECONDS = 5;
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const uid = "u_" + Math.random().toString(36).slice(2, 10);
+    const AGE_STORAGE_KEY = "pulsechat_age_verified_v1";
+
+    let prefGender = "any";
+    let roomId = null;
+    let matchRef = null, roomActiveRef = null, msgsRef = null, typingRef = null;
+    let typingTimeout = null;
+    let adInterval = null;
+    let currentPasses = 0;
+    let adClickedInSession = false;
+    let adsenseLoaded = false;
+
+    const screens = {
+      home: document.getElementById("homeScreen"),
+      match: document.getElementById("matchScreen"),
+      chat: document.getElementById("chatScreen")
+    };
+    const showScreen = (name) => Object.entries(screens).forEach(([k, el]) => el.classList.toggle("active", k === name));
+
+    function applyAdSense() {
+      if (!adsenseClientId) return;
+      if (!adsenseLoaded) {
+        adsenseLoaded = true;
+        const s = document.createElement("script");
+        s.async = true;
+        s.crossOrigin = "anonymous";
+        s.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(adsenseClientId)}`;
+        document.head.appendChild(s);
+      }
+      const targets = [
+        { sel: "#homeAdSenseSlot ins.adsbygoogle", slot: adsenseHomeSlot, ph: "homeAdPlaceholder" },
+        { sel: "#chatAdSenseSlot ins.adsbygoogle", slot: adsenseChatSlot, ph: "chatAdPlaceholder" }
+      ];
+      targets.forEach(({ sel, slot, ph }) => {
+        const ins = document.querySelector(sel);
+        if (!ins || !slot) return;
+        ins.setAttribute("data-ad-client", adsenseClientId);
+        ins.setAttribute("data-ad-slot", slot);
+        document.getElementById(ph)?.remove();
+        try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (_) {}
+      });
+    }
+
+    // Read optional remote config from Firebase so you don't have to re-upload HTML for link/slot changes
+    onValue(ref(db, "config"), (snap) => {
+      if (!snap.exists()) return;
+      const cfg = snap.val() || {};
+      if (typeof cfg.adDirectLink === "string") adDirectLink = cfg.adDirectLink.trim();
+      if (typeof cfg.adsenseClientId === "string") adsenseClientId = cfg.adsenseClientId.trim();
+      if (typeof cfg.adsenseHomeSlot === "string") adsenseHomeSlot = cfg.adsenseHomeSlot.trim();
+      if (typeof cfg.adsenseChatSlot === "string") adsenseChatSlot = cfg.adsenseChatSlot.trim();
+      applyAdSense();
+    });
+
+    // --- 18+ Gate ---
+    const ageModal = document.getElementById("ageModal");
+    function checkAgeGate() {
+      if (localStorage.getItem(AGE_STORAGE_KEY) !== "true") ageModal.classList.add("open");
+    }
+    document.getElementById("verifyAgeBtn").onclick = () => {
+      const year = Number(document.getElementById("birthYearInput").value);
+      const age = new Date().getFullYear() - year;
+      if (!year || age < 18) {
+        document.getElementById("underageMsg").classList.add("show");
+        return;
+      }
+      localStorage.setItem(AGE_STORAGE_KEY, "true");
+      const clampedAge = Math.min(99, Math.max(18, age));
+      document.getElementById("myAge").value = clampedAge;
+      document.getElementById("ageDisplay").textContent = `Age: ${clampedAge}`;
+      ageModal.classList.remove("open");
+    };
+    checkAgeGate();
+
+    // --- Firebase-Synced Passes & Ad Event Logs ---
+    const passRef = ref(db, `passes/${uid}`);
+    onValue(passRef, (snap) => {
+      currentPasses = snap.exists() ? Number(snap.val()) || 0 : 0;
+      document.getElementById("creditsBadge").textContent = `Gender passes: ${currentPasses}`;
+    });
+
+    async function logAdEvent(eventName, extra = {}) {
+      const logRef = push(ref(db, `adLogs/${uid}`));
+      await set(logRef, {
+        event: eventName,
+        uid,
+        prefGender,
+        timestamp: Date.now(),
+        serverTime: serverTimestamp(),
+        ...extra
+      }).catch(() => {});
+    }
+
+    async function addPasses(delta) {
+      await runTransaction(passRef, (curr) => {
+        const next = (Number(curr) || 0) + delta;
+        return next < 0 ? 0 : next;
+      });
+    }
+
+    document.getElementById("unlockPassBtn").onclick = async () => {
+      const refCode = document.getElementById("txRefInput").value.trim();
+      if (refCode.length < 3) {
+        alert("Enter a payment/reference code (e.g. TX102) to activate the pass.");
+        return;
+      }
+      await addPasses(1);
+      await logAdEvent("payment_ref_claimed", { refCode });
+      document.getElementById("txRefInput").value = "";
+      alert("1 gender-filtered chat unlocked via 10 BDT payment reference.");
+    };
+
+    // --- Click to Ad & Earn Modal ---
+    const adModal = document.getElementById("adModal");
+    const adTimerText = document.getElementById("adTimerText");
+    const claimAdRewardBtn = document.getElementById("claimAdRewardBtn");
+
+    function stopAdTimer() {
+      if (adInterval) { clearInterval(adInterval); adInterval = null; }
+    }
+
+    function startClickCountdown() {
+      stopAdTimer();
+      let left = AD_WAIT_SECONDS;
+      claimAdRewardBtn.disabled = true;
+      adTimerText.textContent = `Please wait ${left}s...`;
+      adInterval = setInterval(() => {
+        left -= 1;
+        if (left > 0) {
+          adTimerText.textContent = `Please wait ${left}s...`;
+        } else {
+          stopAdTimer();
+          adTimerText.textContent = "Click verified! Claim 1 chat.";
+          claimAdRewardBtn.disabled = false;
+        }
+      }, 1000);
+    }
+
+    function mountAdSlot() {
+      const slot = document.getElementById("adSlotContainer");
+      slot.innerHTML = "";
+      adClickedInSession = false;
+      claimAdRewardBtn.disabled = true;
+      adTimerText.textContent = "Click the sponsor ad to start...";
+
+      const a = document.createElement("a");
+      if (adDirectLink) {
+        a.href = `${adDirectLink}${adDirectLink.includes("?") ? "&" : "?"}subid=${encodeURIComponent(uid)}`;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = "Click Sponsor Ad to Earn";
+      } else {
+        a.href = "#";
+        a.textContent = "Demo Sponsor Ad (Set adDirectLink or Firebase config/adDirectLink)";
+      }
+      a.style.cssText = "display:inline-block;padding:10px 16px;border-radius:10px;background:#38bdf8;color:#04101f;font-weight:800;text-decoration:none;";
+      a.addEventListener("click", (e) => {
+        if (!adDirectLink) e.preventDefault();
+        adClickedInSession = true;
+        logAdEvent("ad_clicked", { url: adDirectLink || "demo" });
+        startClickCountdown();
+      });
+      slot.appendChild(a);
+    }
+
+    document.getElementById("openAdBtn").onclick = async () => {
+      stopAdTimer();
+      mountAdSlot();
+      await logAdEvent("ad_opened");
+      adModal.classList.add("open");
+    };
+
+    document.getElementById("closeAdBtn").onclick = () => {
+      stopAdTimer();
+      adModal.classList.remove("open");
+    };
+
+    claimAdRewardBtn.onclick = async () => {
+      if (!adClickedInSession) return;
+      stopAdTimer();
+      await addPasses(1);
+      await logAdEvent("ad_claimed", { clicked: true });
+      adModal.classList.remove("open");
+      alert("1 gender-filtered chat unlocked after clicking the ad.");
+    };
+
+    // --- Controls ---
+    const myAgeInput = document.getElementById("myAge");
+    myAgeInput.addEventListener("input", () => {
+      const v = Math.max(18, Number(myAgeInput.value) || 18);
+      document.getElementById("ageDisplay").textContent = `Age: ${v}`;
+    });
+
+    document.querySelectorAll("#prefGenderGroup .seg-btn").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll("#prefGenderGroup .seg-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        prefGender = btn.dataset.val;
+        document.getElementById("payBox").classList.toggle("show", prefGender !== "any");
+      };
+    });
+
+    // --- Presence ---
+    const myPresenceRef = ref(db, `presence/${uid}`);
+    async function syncPresence() {
+      const gender = document.getElementById("myGender").value;
+      const age = Math.max(18, Number(myAgeInput.value) || 18);
+      const country = document.getElementById("countryFilter").value;
+      const region = document.getElementById("regionFilter").value.trim().toLowerCase();
+      await set(myPresenceRef, { gender, age, country, region, lastSeen: Date.now() }).catch(() => {});
+      onDisconnect(myPresenceRef).remove();
+    }
+    onValue(ref(db, ".info/connected"), (s) => { if (s.val() === true) syncPresence(); });
+    document.getElementById("myGender").addEventListener("change", syncPresence);
+
+    onValue(ref(db, "presence"), (snap) => {
+      const total = snap.exists() ? Object.keys(snap.val()).length : 0;
+      document.getElementById("onlineBadge").textContent = `${total} online`;
+      document.getElementById("statTotal").textContent = total;
+    });
+
+    // --- Matching ---
+    function getFilters() {
+      const myGender = document.getElementById("myGender").value;
+      const myAge = Math.max(18, Number(myAgeInput.value) || 18);
+      const minAge = Math.max(18, Number(document.getElementById("minAge").value) || 18);
+      const maxAge = Math.max(minAge, Number(document.getElementById("maxAge").value) || 99);
+      const country = document.getElementById("countryFilter").value;
+      const region = document.getElementById("regionFilter").value.trim().toLowerCase();
+      return { myGender, myAge, minAge, maxAge, country, region };
+    }
+
+    function isMatch(me, them) {
+      if (!them) return false;
+      const genderOk = (prefGender === "any" || prefGender === them.gender) &&
+                       (them.prefGender === "any" || them.prefGender === me.myGender);
+      const ageOk = (them.age >= me.minAge && them.age <= me.maxAge) &&
+                    (me.myAge >= (them.minAge || 18) && me.myAge <= (them.maxAge || 99));
+      const countryOk = (me.country === "ANY" || them.country === "ANY" || me.country === them.country);
+      const regionOk = !me.region || !them.region || them.region.includes(me.region);
+      return genderOk && ageOk && countryOk && regionOk;
+    }
+
+    async function setTyping(isTyping) {
+      if (!roomId) return;
+      await set(ref(db, `rooms/${roomId}/typing/${uid}`), isTyping).catch(() => {});
+    }
+
+    async function cleanup(markEnded = false) {
+      if (matchRef) { off(matchRef); matchRef = null; }
+      if (roomActiveRef) { off(roomActiveRef); roomActiveRef = null; }
+      if (msgsRef) { off(msgsRef); msgsRef = null; }
+      if (typingRef) { off(typingRef); typingRef = null; }
+      await setTyping(false);
+      await remove(ref(db, `queue/${uid}`)).catch(() => {});
+      if (roomId && markEnded) {
+        await set(ref(db, `rooms/${roomId}/active`), false).catch(() => {});
+      }
+      roomId = null;
+      document.getElementById("typingIndicator").textContent = "";
+    }
+
+    async function goHome() {
+      await cleanup(true);
+      showScreen("home");
+    }
+
+    async function startChat() {
+      if (localStorage.getItem(AGE_STORAGE_KEY) !== "true") {
+        checkAgeGate();
+        return;
+      }
+      const me = getFilters();
+      const needsPass = prefGender !== "any";
+      if (needsPass && currentPasses <= 0) {
+        document.getElementById("payBox").classList.add("show");
+        alert("Male/Female filter requires 10 BDT pass or 1 Ad (1 chat).");
+        return;
+      }
+
+      await cleanup(true);
+      await syncPresence();
+      showScreen("match");
+      document.getElementById("messages").innerHTML = "";
+      document.getElementById("composer").style.display = "flex";
+      document.getElementById("endedBar").style.display = "none";
+
+      const snap = await get(ref(db, "queue"));
+      let peerId = null, peerData = null;
+      if (snap.exists()) {
+        for (const [id, info] of Object.entries(snap.val())) {
+          if (id !== uid && isMatch(me, info)) {
+            peerId = id;
+            peerData = info;
+            break;
+          }
+        }
+      }
+
+      if (peerId) {
+        if (needsPass) await addPasses(-1);
+        const newRoom = "r_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+        await remove(ref(db, `queue/${peerId}`));
+        await set(ref(db, `rooms/${newRoom}`), {
+          active: true,
+          meta: {
+            [uid]: { gender: me.myGender, age: me.myAge, country: me.country, region: me.region },
+            [peerId]: { gender: peerData.gender, age: peerData.age, country: peerData.country, region: peerData.region }
+          }
+        });
+        await set(ref(db, `matches/${peerId}`), newRoom);
+        openRoom(newRoom, peerData);
+      } else {
+        const qRef = ref(db, `queue/${uid}`);
+        await set(qRef, {
+          gender: me.myGender, age: me.myAge, prefGender,
+          minAge: me.minAge, maxAge: me.maxAge,
+          country: me.country, region: me.region, time: Date.now()
+        });
+        onDisconnect(qRef).remove();
+
+        matchRef = ref(db, `matches/${uid}`);
+        onValue(matchRef, async (s) => {
+          if (s.exists()) {
+            const foundRoom = s.val();
+            if (needsPass) await addPasses(-1);
+            await remove(ref(db, `matches/${uid}`));
+            off(matchRef);
+            matchRef = null;
+            const roomSnap = await get(ref(db, `rooms/${foundRoom}/meta`));
+            const meta = roomSnap.exists() ? roomSnap.val() : {};
+            const peerEntry = Object.entries(meta).find(([k]) => k !== uid)?.[1] || null;
+            openRoom(foundRoom, peerEntry);
+          }
+        });
+      }
+    }
+
+    function addMsg(text, cls) {
+      const div = document.createElement("div");
+      div.className = "msg " + cls;
+      div.textContent = text;
+      const box = document.getElementById("messages");
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function openRoom(id, peerMeta) {
+      roomId = id;
+      showScreen("chat");
+      const loc = [peerMeta?.region, peerMeta?.country].filter(Boolean).join(", ") || "Global";
+      document.getElementById("peerTitle").textContent = "Connected to Stranger";
+      document.getElementById("peerMeta").textContent = peerMeta
+        ? `${peerMeta.gender} · ${peerMeta.age}y · ${loc}`
+        : "Anonymous match";
+      addMsg("You are connected. Say hello!", "sys");
+
+      roomActiveRef = ref(db, `rooms/${roomId}/active`);
+      onDisconnect(roomActiveRef).set(false);
+      onValue(roomActiveRef, (s) => {
+        if (s.exists() && s.val() === false) {
+          document.getElementById("composer").style.display = "none";
+          document.getElementById("endedBar").style.display = "grid";
+          document.getElementById("typingIndicator").textContent = "";
+          addMsg("Stranger disconnected.", "sys");
+        }
+      });
+
+      typingRef = ref(db, `rooms/${roomId}/typing`);
+      onValue(typingRef, (s) => {
+        const map = s.exists() ? s.val() : {};
+        const someoneTyping = Object.entries(map).some(([k, v]) => k !== uid && v === true);
+        document.getElementById("typingIndicator").textContent = someoneTyping ? "Stranger is typing..." : "";
+      });
+
+      msgsRef = ref(db, `rooms/${roomId}/messages`);
+      onChildAdded(msgsRef, (s) => {
+        const m = s.val();
+        if (m?.text) addMsg(m.text, m.sender === uid ? "me" : "them");
+      });
+    }
+
+    async function sendMessage() {
+      const inp = document.getElementById("msgInput");
+      const text = inp.value.trim();
+      if (!text || !roomId) return;
+      inp.value = "";
+      await setTyping(false);
+      await push(ref(db, `rooms/${roomId}/messages`), { sender: uid, text, time: Date.now() });
+    }
+
+    const msgInput = document.getElementById("msgInput");
+    msgInput.addEventListener("input", async () => {
+      if (!roomId) return;
+      await setTyping(true);
+      clearTimeout(typingTimeout);
+      typingTimeout = setTimeout(() => setTyping(false), 1600);
+    });
+    msgInput.addEventListener("keypress", (e) => { if (e.key === "Enter") sendMessage(); });
+
+    document.getElementById("sendBtn").onclick = sendMessage;
+    document.getElementById("startBtn").onclick = startChat;
+    document.getElementById("nextChatBtn").onclick = startChat;
+    document.getElementById("afterNextBtn").onclick = startChat;
+    document.getElementById("cancelMatchBtn").onclick = goHome;
+    document.getElementById("goHomeLogo").onclick = goHome;
+    document.getElementById("goHomeBtn").onclick = goHome;
+    document.getElementById("afterHomeBtn").onclick = goHome;
+    document.getElementById("endChatBtn").onclick = () => cleanup(true);
+  </script>
+</body>
+</html>
